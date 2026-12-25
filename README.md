@@ -1,5 +1,7 @@
 # OpenRouter Usage Widget
 
+[![Latest release](https://img.shields.io/github/v/release/ranasrule/openrouter-usage-widget?label=release)](https://github.com/ranasrule/openrouter-usage-widget/releases/latest)
+
 A tiny Windows desktop widget (single C# file, no dependencies beyond the .NET Framework 4.x runtime that ships with Windows 10/11) that shows your OpenRouter **Usage by Model** as a stacked bar chart — right on your desktop or in the tray.
 
 It polls OpenRouter's analytics API and the credits endpoint, so you can see at a glance what you are spending, which models are responsible, and how many days of credit you have left.
@@ -49,7 +51,7 @@ C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe -nologo -target:winexe -
 
 ## Run
 
-1. Build (or download `OpenRouterUsageWidget.exe` from Releases if available).
+1. Download `OpenRouterUsageWidget.exe` from the [latest release](https://github.com/ranasrule/openrouter-usage-widget/releases/latest) — or build it yourself with `build.bat` (see above).
 2. Run `OpenRouterUsageWidget.exe` — on first launch it asks for your OpenRouter Management key.
 3. Right-click the tray icon → **Settings…** to change ranges, refresh interval, transparency, colours and text outline, or pin/unpin, or toggle **Start with Windows**.
 

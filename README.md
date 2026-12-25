@@ -11,7 +11,7 @@ It polls OpenRouter's analytics API and the credits endpoint, so you can see at 
 ## Features
 
 - **Usage by Model** stacked bar chart
-  - Ranges: last 7 days, last 30 days (hourly data aggregated into *local* days, so "today" is really today), last 12 months (monthly bars)
+  - Ranges: **Today by hour** (24 hourly bars for your local day — hours that haven't happened yet show as $0), last 7 days, last 30 days (hourly data aggregated into *local* days, so "today" is really today), last 12 months (monthly bars)
   - Hover a bar for a breakdown; **click a bar to pin its details**
   - Details include spend, tokens and request count per model, plus day totals
 - **Balance, burn rate and runway** in the header: remaining credits (`/api/v1/credits`), recent average spend per day, and estimated days of credit left

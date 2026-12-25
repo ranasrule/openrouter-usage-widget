@@ -110,7 +110,7 @@ Right-click the tray icon → **Start with Windows** (or tick the checkbox in Se
 
 ### Range and refresh interval
 
-- Range: **Last 7 days**, **Last 30 days**, **Last 12 months** (monthly bars)
+- Range: **Today (by hour)** — 24 hourly bars for your local day; hours that haven't occurred yet are shown as $0 so the full 24-hour axis is always visible; **Last 7 days**, **Last 30 days**, **Last 12 months** (monthly bars)
   - Daily ranges are built from hourly UTC data re-bucketed into your **local** calendar days, so the right-most bar is your local "today".
 - Refresh: every 1, 5, 15, 30 or 60 minutes. **Refresh now** forces an update.
 
@@ -154,7 +154,7 @@ Because the key is DPAPI-encrypted for the current Windows user, `settings.json`
 OpenRouterUsageWidget.exe --render out.png 7d
 ```
 
-Fetches data and renders the widget to a PNG without showing a window (`7d`, `30d` or `12m`). Handy for checking a build or making screenshots.
+Fetches data and renders the widget to a PNG without showing a window (`1d`, `7d`, `30d` or `12m`). Handy for checking a build or making screenshots.
 
 ```bat
 OpenRouterUsageWidget.exe --settings-check

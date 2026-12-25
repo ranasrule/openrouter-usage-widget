@@ -135,7 +135,7 @@ namespace OpenRouterWidget
                 if (s.Width < 480) s.Width = 480;
                 if (s.Height < 220) s.Height = 220;
                 if (s.RefreshMinutes < 1) s.RefreshMinutes = 5;
-                if (s.Range != "7d" && s.Range != "30d" && s.Range != "12m") s.Range = "30d";
+                if (s.Range != "1d" && s.Range != "7d" && s.Range != "30d" && s.Range != "12m") s.Range = "30d";
                 if (fromLegacy) s.Save();
             }
             catch { }
@@ -189,7 +189,7 @@ namespace OpenRouterWidget
         CheckBox cbPin, cbAuto;
         int[] intervalVals = new int[] { 1, 5, 15, 30, 60 };
         int[] pctVals = new int[] { 0, 20, 40, 60, 80 };
-        string[] ranges = new string[] { "7d", "30d", "12m" };
+        string[] ranges = new string[] { "1d", "7d", "30d", "12m" };
         Dictionary<string, string> colors = new Dictionary<string, string>();
         Dictionary<string, Button> slotButtons = new Dictionary<string, Button>();
         Button[] paletteButtons = new Button[12];
@@ -223,9 +223,9 @@ namespace OpenRouterWidget
             Controls.Add(MakeLabel("Chart range", 16, y + 3));
             cbRange = new ComboBox();
             cbRange.DropDownStyle = ComboBoxStyle.DropDownList;
-            cbRange.Items.AddRange(new object[] { "Last 7 days", "Last 30 days", "Last 12 months" });
+            cbRange.Items.AddRange(new object[] { "Today (by hour)", "Last 7 days", "Last 30 days", "Last 12 months" });
             cbRange.SetBounds(230, y, 224, 24);
-            cbRange.SelectedIndex = range == "7d" ? 0 : (range == "12m" ? 2 : 1);
+            cbRange.SelectedIndex = range == "1d" ? 0 : (range == "7d" ? 1 : (range == "12m" ? 3 : 2));
             Controls.Add(cbRange);
 
             y += 36;
@@ -410,7 +410,7 @@ namespace OpenRouterWidget
         }
 
         public string NewKey { get { return tbKey.Text.Trim(); } }
-        public string Range { get { return ranges[Math.Max(0, Math.Min(2, cbRange.SelectedIndex))]; } }
+        public string Range { get { return ranges[Math.Max(0, Math.Min(3, cbRange.SelectedIndex))]; } }
         public int IntervalMinutes { get { return intervalVals[Math.Max(0, cbInterval.SelectedIndex)]; } }
         public int TransPct { get { return pctVals[Math.Max(0, cbTrans.SelectedIndex)]; } }
         public int BgPct { get { return pctVals[Math.Max(0, cbBg.SelectedIndex)]; } }
@@ -469,7 +469,7 @@ namespace OpenRouterWidget
         NotifyIcon tray;
         ContextMenuStrip menu;
         ToolStripMenuItem miPin, miAuto, miKey, miRefresh, miDash, miExit, miSettings;
-        ToolStripMenuItem miR7, miR30, miR12;
+        ToolStripMenuItem miR1, miR7, miR30, miR12;
         Dictionary<int, ToolStripMenuItem> miIntervals = new Dictionary<int, ToolStripMenuItem>();
         Dictionary<int, ToolStripMenuItem> miOpacity = new Dictionary<int, ToolStripMenuItem>();
         Dictionary<int, ToolStripMenuItem> miBgOpacity = new Dictionary<int, ToolStripMenuItem>();
@@ -660,10 +660,11 @@ namespace OpenRouterWidget
             miRefresh.Click += delegate { RefreshData(); };
 
             ToolStripMenuItem miRange = new ToolStripMenuItem("Range");
+            miR1 = new ToolStripMenuItem("Today (by hour)"); miR1.Click += delegate { SetRange("1d"); };
             miR7 = new ToolStripMenuItem("Last 7 days"); miR7.Click += delegate { SetRange("7d"); };
             miR30 = new ToolStripMenuItem("Last 30 days"); miR30.Click += delegate { SetRange("30d"); };
             miR12 = new ToolStripMenuItem("Last 12 months"); miR12.Click += delegate { SetRange("12m"); };
-            miRange.DropDownItems.Add(miR7); miRange.DropDownItems.Add(miR30); miRange.DropDownItems.Add(miR12);
+            miRange.DropDownItems.Add(miR1); miRange.DropDownItems.Add(miR7); miRange.DropDownItems.Add(miR30); miRange.DropDownItems.Add(miR12);
 
             ToolStripMenuItem miInt = new ToolStripMenuItem("Update every");
             int[] mins = new int[] { 1, 5, 15, 30, 60 };
@@ -731,6 +732,7 @@ namespace OpenRouterWidget
         {
             miPin.Text = pinned ? "Unpin from desktop" : "Pin to desktop";
             miAuto.Checked = IsAutoStart();
+            miR1.Checked = settings.Range == "1d";
             miR7.Checked = settings.Range == "7d";
             miR30.Checked = settings.Range == "30d";
             miR12.Checked = settings.Range == "12m";
@@ -1099,8 +1101,9 @@ namespace OpenRouterWidget
             DateTime localToday = DateTime.Now.Date;
             string range = settings.Range;
             string granularity; int count; string dateField; DateTime startLocal;
-            bool hourly = false;
-            if (range == "7d") { granularity = "hour"; hourly = true; count = 7; startLocal = localToday.AddDays(-6); dateField = "date__hour"; title = "Last 7 days"; }
+            bool hourly = false, byHour = false;
+            if (range == "1d") { granularity = "hour"; hourly = true; byHour = true; count = 24; startLocal = localToday; dateField = "date__hour"; title = "Today (by hour)"; }
+            else if (range == "7d") { granularity = "hour"; hourly = true; count = 7; startLocal = localToday.AddDays(-6); dateField = "date__hour"; title = "Last 7 days"; }
             else if (range == "12m") { granularity = "month"; count = 12; startLocal = new DateTime(localToday.Year, localToday.Month, 1).AddMonths(-11); dateField = "date__month"; title = "Last 12 months"; }
             else { granularity = "hour"; hourly = true; count = 30; startLocal = localToday.AddDays(-29); dateField = "date__hour"; title = "Last 30 days"; }
             through = localToday;
@@ -1194,7 +1197,8 @@ namespace OpenRouterWidget
                         // "yyyy-MM-dd HH:mm:ss" in UTC -> local calendar day
                         if (ds.Length < 19) continue;
                         if (!DateTime.TryParseExact(ds.Substring(0, 19), "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt)) continue;
-                        dt = DateTime.SpecifyKind(dt, DateTimeKind.Utc).ToLocalTime().Date;
+                        dt = DateTime.SpecifyKind(dt, DateTimeKind.Utc).ToLocalTime();
+                        if (!byHour) dt = dt.Date;
                     }
                     else
                     {
@@ -1206,7 +1210,7 @@ namespace OpenRouterWidget
                     double usage = r.ContainsKey("total_usage") ? ToDouble(r["total_usage"]) : 0;
                     double toks = r.ContainsKey("tokens_total") ? ToDouble(r["tokens_total"]) : 0;
                     double reqs = r.ContainsKey("request_count") ? ToDouble(r["request_count"]) : 0;
-                    string bkey = dt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    string bkey = dt.ToString(byHour ? "yyyy-MM-dd HH" : "yyyy-MM-dd", CultureInfo.InvariantCulture);
                     if (!agg.ContainsKey(bkey)) agg[bkey] = new Dictionary<string, ModelAgg>();
                     Dictionary<string, ModelAgg> md = agg[bkey];
                     if (!md.ContainsKey(model)) md[model] = new ModelAgg();
@@ -1218,9 +1222,9 @@ namespace OpenRouterWidget
             List<Bucket> result = new List<Bucket>();
             for (int i = 0; i < count; i++)
             {
-                DateTime d = granularity == "month" ? startLocal.AddMonths(i) : startLocal.AddDays(i);
+                DateTime d = byHour ? startLocal.AddHours(i) : (granularity == "month" ? startLocal.AddMonths(i) : startLocal.AddDays(i));
                 Bucket b = new Bucket(); b.Date = d;
-                string k = d.ToString("yyyy-MM-dd");
+                string k = d.ToString(byHour ? "yyyy-MM-dd HH" : "yyyy-MM-dd", CultureInfo.InvariantCulture);
                 if (agg.ContainsKey(k))
                 {
                     foreach (KeyValuePair<string, ModelAgg> kv in agg[k])
@@ -1312,8 +1316,24 @@ namespace OpenRouterWidget
             if (days.Count == 0) return;
             DateTime today = DateTime.Now.Date;
             bool monthlyView = settings.Range == "12m";
+            bool byHour = settings.Range == "1d";
             Bucket last = days[days.Count - 1];
-            if (!monthlyView)
+            if (byHour)
+            {
+                // all 24 buckets are today: sum them, and project the day's burn from the elapsed hours
+                double tot = 0;
+                foreach (Bucket b in days) tot += b.Total;
+                todayTotal = tot;
+                int elapsed = Math.Max(1, Math.Min(24, (int)DateTime.Now.TimeOfDay.TotalHours + 1));
+                avgPerDay = tot / elapsed * 24.0;
+                if (mtdTotal < 0)
+                {
+                    double m = 0;
+                    foreach (Bucket b in days) if (b.Date.Year == today.Year && b.Date.Month == today.Month) m += b.Total;
+                    mtdTotal = m;
+                }
+            }
+            else if (!monthlyView)
             {
                 todayTotal = last.Date == today ? last.Total : 0;
                 double sum = 0; int cnt = 0;
@@ -1718,6 +1738,7 @@ namespace OpenRouterWidget
             // bars
             int n = days.Count;
             bool monthly = settings.Range == "12m";
+            bool byHour = settings.Range == "1d";
             float stepX = pw / (float)n;
             float gapS = Math.Max(3f * k, stepX * 0.28f);
             float barW = stepX - gapS;
@@ -1769,7 +1790,11 @@ namespace OpenRouterWidget
                 {
                     if ((n - 1 - i) % lstep != 0) continue;
                     string lbl;
-                    if (monthly)
+                    if (byHour)
+                    {
+                        lbl = days[i].Date.ToString("HH", CultureInfo.InvariantCulture) + ":00";
+                    }
+                    else if (monthly)
                     {
                         lbl = days[i].Date.ToString("MMM", CultureInfo.InvariantCulture);
                         if (days[i].Date.Month == 1 || i == 0) lbl += " '" + days[i].Date.ToString("yy", CultureInfo.InvariantCulture);
@@ -1792,7 +1817,7 @@ namespace OpenRouterWidget
             int tipDay = hoverDay >= 0 ? hoverDay : selectedDay;
             if (tipDay >= 0 && tipDay < n && days[tipDay].Total > 0 && !dragging)
             {
-                DrawTooltip(g, days[tipDay], barRects[tipDay], pl, pr, monthly, k);
+                DrawTooltip(g, days[tipDay], barRects[tipDay], pl, pr, monthly, k, byHour);
             }
         }
 
@@ -1811,7 +1836,7 @@ namespace OpenRouterWidget
             return v.ToString("0", CultureInfo.InvariantCulture);
         }
 
-        void DrawTooltip(Graphics g, Bucket d, Rectangle bar, int pl, int pr, bool monthly, float k)
+        void DrawTooltip(Graphics g, Bucket d, Rectangle bar, int pl, int pr, bool monthly, float k, bool byHour)
         {
             List<KeyValuePair<string, double>> items = new List<KeyValuePair<string, double>>(d.Models);
             items.Sort(delegate(KeyValuePair<string, double> a, KeyValuePair<string, double> b) { return b.Value.CompareTo(a.Value); });
@@ -1832,7 +1857,9 @@ namespace OpenRouterWidget
                 g.FillPath(fill, p);
                 g.DrawPath(pen, p);
             }
-            string head = monthly ? d.Date.ToString("MMMM yyyy", CultureInfo.InvariantCulture) : d.Date.ToString("ddd, MMM d", CultureInfo.InvariantCulture);
+            string head = byHour
+                ? d.Date.ToString("HH:00", CultureInfo.InvariantCulture) + " - " + d.Date.AddHours(1).ToString("HH:00", CultureInfo.InvariantCulture)
+                : (monthly ? d.Date.ToString("MMMM yyyy", CultureInfo.InvariantCulture) : d.Date.ToString("ddd, MMM d", CultureInfo.InvariantCulture));
             using (Font hf = new Font("Segoe UI", 9f * k, FontStyle.Bold))
             using (SolidBrush wb = new SolidBrush(Color.FromArgb(240, 242, 245)))
             {

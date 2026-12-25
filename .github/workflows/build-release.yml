@@ -1,0 +1,48 @@
+name: Build and release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build with the bundled C# compiler
+        shell: cmd
+        run: build.bat
+
+      - name: Verify executable
+        shell: cmd
+        run: |
+          if not exist OpenRouterUsageWidget.exe exit /b 1
+          dir OpenRouterUsageWidget.exe
+
+      - name: Smoke-test layout self-check
+        shell: cmd
+        run: |
+          OpenRouterUsageWidget.exe --settings-check
+          type settings_check.txt
+          del settings_check.txt
+
+      - name: Create GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: OpenRouter Usage Widget ${{ github.ref_name }}
+          generate_release_notes: true
+          files: OpenRouterUsageWidget.exe
+
+      - name: Upload build artifact (manual runs)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenRouterUsageWidget
+          path: OpenRouterUsageWidget.exe

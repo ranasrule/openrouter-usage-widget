@@ -1,0 +1,18 @@
+# Local settings contain the (DPAPI-encrypted) API key and window state - never commit them
+settings.json
+settings*.json
+settings*.bak
+*.bak
+
+# Build output
+*.exe
+*.pdb
+*.log
+*.tmp
+obj/
+bin/
+.vs/
+
+# OS junk
+Thumbs.db
+desktop.ini

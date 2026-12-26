@@ -1,5 +1,7 @@
 # Setup guide
 
+![OpenRouter Usage Widget](docs/screenshot.png)
+
 This walks you through getting the OpenRouter Usage Widget running on your own Windows PC, from a fresh clone to a desktop-pinned chart in about five minutes.
 
 ---

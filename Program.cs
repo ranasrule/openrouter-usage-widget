@@ -1989,6 +1989,104 @@ namespace OpenRouterWidget
         }
 
         // ---------- Offscreen render (verification): widget --render out.png [7d|30d|12m] ----------
+        void FillDemoBucket(Bucket b, double total, string[] names, double[] w, Random rnd)
+        {
+            double[] share = new double[names.Length];
+            double sum = 0;
+            for (int i = 0; i < names.Length; i++) { share[i] = w[i] * (0.75 + rnd.NextDouble() * 0.5); sum += share[i]; }
+            for (int i = 0; i < names.Length; i++)
+            {
+                ModelAgg ma = new ModelAgg();
+                ma.Usage = Math.Round(total * share[i] / sum, 4);
+                ma.Tokens = Math.Round(ma.Usage * (1200000 + rnd.Next(600000)));
+                ma.Requests = Math.Round(ma.Usage * (90 + rnd.Next(60)));
+                b.Models[names[i]] = ma.Usage;
+                b.Detail[names[i]] = ma;
+                b.Total += ma.Usage;
+                b.TotalTokens += ma.Tokens;
+                b.TotalRequests += ma.Requests;
+            }
+        }
+
+        void BuildDemoData()
+        {
+            // Clearly synthetic data used only for screenshots / docs (--render-demo)
+            string[] names = new string[] { "deepseek/deepseek-v4.1-flash", "google/gemini-3-flash", "anthropic/claude-sonnet-4.5", "openai/gpt-5-mini", "qwen/qwen3-235b-a22b", "meta-llama/llama-4-maverick" };
+            double[] w = new double[] { 0.40, 0.22, 0.16, 0.10, 0.08, 0.04 };
+            string range = settings.Range;
+            DateTime today = DateTime.Now.Date;
+            Random rnd = new Random(20261225);
+            days = new List<Bucket>();
+            if (range == "1d")
+            {
+                int cur = DateTime.Now.Hour;
+                for (int h = 0; h < 24; h++)
+                {
+                    Bucket b = new Bucket(); b.Date = today.AddHours(h);
+                    if (h <= cur)
+                    {
+                        double shape = 0.25 + 0.75 * Math.Sin(Math.PI * (h + 0.5) / 24.0);
+                        double total = (h == cur ? 0.35 : 0.72) * shape * (0.8 + rnd.NextDouble() * 0.4) * 0.9;
+                        FillDemoBucket(b, total, names, w, rnd);
+                    }
+                    days.Add(b);
+                }
+                rangeTitle = "Today (by hour)";
+            }
+            else if (range == "12m")
+            {
+                DateTime start = new DateTime(today.Year, today.Month, 1).AddMonths(-11);
+                for (int i = 0; i < 12; i++)
+                {
+                    Bucket b = new Bucket(); b.Date = start.AddMonths(i);
+                    double total = 45 + rnd.NextDouble() * 80 + i * 3.5;
+                    FillDemoBucket(b, total, names, w, rnd);
+                    days.Add(b);
+                }
+                rangeTitle = "Last 12 months";
+            }
+            else
+            {
+                int count = range == "7d" ? 7 : 30;
+                DateTime start = today.AddDays(-(count - 1));
+                for (int i = 0; i < count; i++)
+                {
+                    Bucket b = new Bucket(); b.Date = start.AddDays(i);
+                    double total = 2.2 + rnd.NextDouble() * 3.4;
+                    if (i == count - 1) total *= 0.55;
+                    FillDemoBucket(b, total, names, w, rnd);
+                    days.Add(b);
+                }
+                rangeTitle = count == 7 ? "Last 7 days" : "Last 30 days";
+            }
+            lastUpdated = DateTime.Now;
+            errorText = null;
+            balance = 18.42;
+            mtdTotal = 64.85;
+            RecomputeModels();
+            ComputeStats();
+        }
+
+        public void RenderToDemo(string path, string rangeOverride)
+        {
+            suppressSave = true;
+            if (!string.IsNullOrEmpty(rangeOverride)) settings.Range = rangeOverride;
+            pinned = true;
+            settings.BgOpacity = 1.0;
+            ClientSize = new Size(Math.Max(MINW, settings.Width), Math.Max(MINH, settings.Height));
+            IsExiting = true;
+            BuildDemoData();
+            Show();
+            Application.DoEvents();
+            Repaint(); Application.DoEvents();
+            using (Bitmap bmp = new Bitmap(Width, Height))
+            {
+                DrawToBitmap(bmp, new Rectangle(0, 0, Width, Height));
+                bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+            }
+            Close();
+        }
+
         public void RenderTo(string path, string rangeOverride)
         {
             suppressSave = true;
@@ -2070,6 +2168,12 @@ namespace OpenRouterWidget
                 {
                     WidgetForm wf = new WidgetForm();
                     wf.RenderTo(args[1], args.Length >= 3 ? args[2] : null);
+                    return;
+                }
+                if (args.Length >= 2 && args[0] == "--render-demo")
+                {
+                    WidgetForm wf = new WidgetForm();
+                    wf.RenderToDemo(args[1], args.Length >= 3 ? args[2] : null);
                     return;
                 }
                 if (args.Length >= 1 && args[0] == "--settings-check")

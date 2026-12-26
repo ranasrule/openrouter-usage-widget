@@ -6,13 +6,15 @@ A tiny Windows desktop widget (single C# file, no dependencies beyond the .NET F
 
 It polls OpenRouter's analytics API and the credits endpoint, so you can see at a glance what you are spending, which models are responsible, and how many days of credit you have left.
 
+![OpenRouter Usage Widget](docs/screenshot.png)
+
 > **New here?** Follow the step-by-step **[Setup guide](SETUP.md)** — from getting a Management key to a pinned desktop chart and troubleshooting.
 
 ## Features
 
 - **Usage by Model** stacked bar chart
   - Ranges: **Today by hour** (24 hourly bars for your local day — hours that haven't happened yet show as $0), last 7 days, last 30 days (hourly data aggregated into *local* days, so "today" is really today), last 12 months (monthly bars)
-  - Hover a bar for a breakdown; **click a bar to pin its details**
+- Hover a bar for a breakdown; **click a bar to pin its details**
   - Details include spend, tokens and request count per model, plus day totals
 - **Balance, burn rate and runway** in the header: remaining credits (`/api/v1/credits`), recent average spend per day, and estimated days of credit left
   - Low-balance alert (tray balloon + red figure) when less than $2 remain or under ~1 day of credit is left
@@ -26,6 +28,10 @@ It polls OpenRouter's analytics API and the credits endpoint, so you can see at 
 - **Click-through when pinned** — it never steals clicks from the desktop
 - Remembers window position, size, range, colours and transparency in `settings.json` next to the exe
 - Trims its own working set after each refresh (~1 MB at rest)
+
+### Today view (24 hourly bars, future hours shown as $0)
+
+![Today by hour](docs/screenshot-today.png)
 
 ## Requirements
 

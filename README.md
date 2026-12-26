@@ -64,8 +64,9 @@ C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe -nologo -target:winexe -
 The widget also accepts a CLI render mode for testing/CI:
 
 ```bat
-OpenRouterUsageWidget.exe --render chart.png 7d      :: 7d | 30d | 12m
-OpenRouterUsageWidget.exe --settings-check           :: layout self-check of the settings dialog
+OpenRouterUsageWidget.exe --render chart.png 7d           :: 1d | 7d | 30d | 12m
+OpenRouterUsageWidget.exe --render-demo out.png 30d      :: same, but with synthetic demo data (used for the screenshots here)
+OpenRouterUsageWidget.exe --settings-check               :: layout self-check of the settings dialog
 ```
 
 ## Settings

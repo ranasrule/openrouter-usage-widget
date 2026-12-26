@@ -159,6 +159,12 @@ OpenRouterUsageWidget.exe --render out.png 7d
 Fetches data and renders the widget to a PNG without showing a window (`1d`, `7d`, `30d` or `12m`). Handy for checking a build or making screenshots.
 
 ```bat
+OpenRouterUsageWidget.exe --render-demo out.png 30d
+```
+
+Renders the same chart with **synthetic demo data** (no API key or network needed) — handy for docs/screenshots.
+
+```bat
 OpenRouterUsageWidget.exe --settings-check
 ```
 

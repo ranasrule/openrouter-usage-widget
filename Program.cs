@@ -589,7 +589,9 @@ namespace OpenRouterWidget
             LoadColors();
             ClientSize = new Size(Math.Max(MINW, settings.Width), Math.Max(MINH, settings.Height));
             if (settings.HasPosition) Location = new Point(settings.Left, settings.Top);
-            else
+            // if the saved position is off every monitor (monitor layout changed, display unplugged),
+            // fall back to a visible spot instead of starting hidden off-screen
+            if (!settings.HasPosition || !IsOnAnyScreen(new Rectangle(Location.X, Location.Y, Width, Height)))
             {
                 Rectangle wa = Screen.PrimaryScreen.WorkingArea;
                 Location = new Point(wa.Left + (wa.Width - Width) / 2, wa.Top + 40);
@@ -833,6 +835,16 @@ namespace OpenRouterWidget
             {
                 if (e.Button == MouseButtons.Left) ToggleWidget();
             };
+        }
+
+        static bool IsOnAnyScreen(Rectangle r)
+        {
+            foreach (Screen s in Screen.AllScreens)
+            {
+                Rectangle inter = Rectangle.Intersect(s.Bounds, r);
+                if (inter.Width >= 160 && inter.Height >= 80) return true;
+            }
+            return false;
         }
 
         void ToggleWidget()
